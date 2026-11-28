@@ -5262,6 +5262,7 @@ function syncBikeBtn(){const el=typeof document!=='undefined'&&document.getEleme
 async function toggleBike(){
   if(!S.bag.k_bike)return;
   if(G.map.indoor){await msg('建物の 中では 自転車に 乗れない。');return;}
+  if(G.map.cave4){await msg('洞窟の 中では 自転車に 乗れない。');return;}
   if(G.pl.surf){await msg('水の 上では 自転車に 乗れない。');return;}
   S.bikeOn=S.bikeOn?0:1;sfx(S.bikeOn?'ok':'cancel');folReset();
 }

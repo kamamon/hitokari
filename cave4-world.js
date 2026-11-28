@@ -12,7 +12,7 @@ function addCave4Entrance(m){
  r4Set(m,x,y,T.MAT);r4Set(m,x,y+1,T.PATH);
  m.warps[x+','+y]={map:CAVE4_ID,x:15,y:29,dir:0};
  m.objs.push({k:'cave4entrance',x,y:y-1,say:'晶苔洞窟。足もとの 入口から 中へ 進もう。'});
- r4Sign(m,21,4,'晶苔洞窟 →\\n水晶・発光コケ・地下水の 観察が できる。');
+ r4Sign(m,21,4,'晶苔洞窟 →\n水晶・発光コケ・地下水の 観察が できる。');
 }
 function cave4Rect(m,x,y,w,h,t=T.CFLOOR){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(i>=1&&j>=1&&i<31&&j<31)m.t[j*32+i]=t;}
 function cave4Ellipse(m,cx,cy,rx,ry,t=T.CFLOOR){for(let y=Math.max(2,Math.floor(cy-ry));y<=Math.min(29,Math.ceil(cy+ry));y++)for(let x=Math.max(2,Math.floor(cx-rx));x<=Math.min(29,Math.ceil(cx+rx));x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)m.t[y*32+x]=t;}
@@ -33,7 +33,7 @@ function genCave4(cell=CELLS[ROUTE4_KEY]){
   m.objs.push({k:'cave4prop',id:a.art,x:a.x,y:a.y,say:a.label});
  }
  for(const [x,y,item,iid] of [[5,7,'fuda','crystal-cache'],[18,5,'heal1','moss-cache']]){m.t[y*32+x]=T.CFLOOR;m.objs.push({k:'item',iid:'c4-'+iid,x,y,item});}
- m.t[28*32+13]=T.SIGN;m.signs['13,28']='晶苔洞窟\\n南：渓流の 奥地\\n水晶・発光コケ・地下水の 3つを 調べよう。';
+ m.t[28*32+13]=T.SIGN;m.signs['13,28']='晶苔洞窟\n南：渓流の 奥地\n水晶・発光コケ・地下水の 3つを 調べよう。';
  // Decorative crystals are drawn only on solid rock cells.
  m.cave4Decor=[];for(let y=2;y<30;y++)for(let x=2;x<30;x++){
   if(m.t[y*32+x]!==T.ROCK||!DX.some((dx,d)=>m.t[(y+DY[d])*32+x+dx]===T.CFLOOR))continue;
@@ -45,8 +45,8 @@ function cave4SafeSpawn(m,x,y){if(Number.isInteger(x)&&Number.isInteger(y)&&x>=0
 function cave4State(){const p=HitokariUpgrade.progress(S);if(!p.cave4||typeof p.cave4!=='object'||Array.isArray(p.cave4))p.cave4={};return p.cave4;}
 async function cave4Collect(a){
  const q=cave4State();if(q[a.key]){await msg('この 場所は もう 記録した。');return false;}
- q[a.key]=true;bagAdd(a.item);sfx('get');await msg(a.label+'を つけた。\\n'+ITEMS[a.item].n+'を 見つけた！');
- if(!q.complete&&CAVE4_SITES.every(s=>q[s.key])){q.complete=true;const p=HitokariUpgrade.progress(S);(p.landmarks||(p.landmarks={}))[CAVE4_ID]=1;S.money+=500;await msg('晶苔洞窟の 探索記録が 完成！\\n500Gを もらった！');}
+ q[a.key]=true;bagAdd(a.item);sfx('get');await msg(a.label+'を つけた。\n'+ITEMS[a.item].n+'を 見つけた！');
+ if(!q.complete&&CAVE4_SITES.every(s=>q[s.key])){q.complete=true;const p=HitokariUpgrade.progress(S);(p.landmarks||(p.landmarks={}))[CAVE4_ID]=1;S.money+=500;await msg('晶苔洞窟の 探索記録が 完成！\n500Gを もらった！');}
  saveGame();return true;
 }
 function cave4Interact(m,x,y){if(!m.cave4)return false;const a=m.cave4Sites[x+','+y];if(!a)return false;run(()=>cave4Collect(a));return true;}
