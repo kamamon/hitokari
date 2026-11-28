@@ -6,8 +6,8 @@ const {chromium,webkit,devices}=require('playwright'),assert=require('node:asser
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.goto(server.url);await page.waitForFunction(()=>typeof genRoute4==='function'&&typeof waitAnimaArtwork==='function'&&UI.length>0);
   const data=await page.evaluate(async()=>{
    const ck=(v,m)=>{if(!v)throw Error(m);},eq=(a,b,m)=>ck(JSON.stringify(a)===JSON.stringify(b),m+' '+JSON.stringify(a)),random=Math.random;
-   const approved=[...STARTER_FRONT_SET,...ROUTE1_IDS,...ROUTE2_IDS,...TRIBEL_IDS,...ROUTE3_IDS,...ROUTE4_IDS];
-   ck(N_SPECIES===1212&&new Set(FAMS.flatMap(f=>f.ids)).size===1212,'dex');ck(approved.length===83&&new Set(approved).size===83&&TRIBEL_IDS.size===18,'all 83 incl new Tribel');
+   const approved=[...STARTER_FRONT_SET,...ROUTE1_IDS,...ROUTE2_IDS,...TRIBEL_IDS,...ROUTE3_IDS,...ROUTE4_IDS,...CAVE4_IDS];
+   ck(N_SPECIES===1212&&new Set(FAMS.flatMap(f=>f.ids)).size===1212,'dex');ck(approved.length===87&&new Set(approved).size===87&&TRIBEL_IDS.size===18,'all 87 incl cave4');
    const cell=CELLS[ROUTE4_KEY];ck(neighborCell(cell,0).key==='2,0'&&neighborCell(cell,2).key==='2,2','links');ck(WORLD.gymTown.length===51&&GYM_TOWN[2]==='ツユクサ野','gym');eq(cell.land,ROUTE4_LINES.map(f=>SP[f.ids[0]].fam),'ecology');ck(cell.water.length===1&&cell.water[0]===SP[528].fam,'only approved water species');
    for(const [zone,def] of Object.entries(ROUTE4_ZONES)){const counts=ROUTE4_LINES.map(()=>0);for(let i=0;i<100;i++){Math.random=()=>(i+.5)/100;const v=wildPick({...cell,route4Zone:zone},'land',0);counts[ROUTE4_LINES.findIndex(f=>f.ids[0]===v.sp)]++;ck(v.lv>=def.lv[0]&&v.lv<=def.lv[1],'level '+zone);ck(wildPick({...cell,route4Zone:zone},'water',0).sp===528,'water');}eq(counts,def.weights,'exact weights '+zone);}Math.random=random;
    S=newSave('渓流QA');Object.assign(S,homeSpot());S.starter=2;S.flags.dex=1;S.party=[makeMon(19,65,{iv:31}),makeMon(3,60,{iv:31})];S.opts.snd=0;S.opts.music=0;S.opts.share=0;startFromSave();G.busy=true;UI.length=0;G.fade=0;

@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "total": 1212,
   "approved": [
     {
@@ -45,9 +45,9 @@
       ]
     }
   ],
-  "approvedSpecies": 83,
+  "approvedSpecies": 87,
   "defaultStatus": "hold-provisional",
-  "heldSpecies": 1129,
+  "heldSpecies": 1125,
   "next": {
     "map": "2,2",
     "name": "ツユクサ野"
@@ -869,5 +869,93 @@
     "trueRearCount": 0,
     "reflectedRearCount": 13,
     "trainers": 5
+  },
+  "route4Cave": {
+    "name": "晶苔洞窟",
+    "map": "a:route4-cave:2,1",
+    "parent": "a:route4-gorge:2,1",
+    "entrance": [
+      23,
+      4
+    ],
+    "land": [
+      {
+        "ids": [
+          372
+        ],
+        "names": [
+          "セキコウモ"
+        ],
+        "types": [
+          [
+            12,
+            9
+          ]
+        ],
+        "weight": 35,
+        "ability": 14,
+        "levels": []
+      },
+      {
+        "ids": [
+          1064
+        ],
+        "names": [
+          "コケボウ"
+        ],
+        "types": [
+          [
+            4,
+            12
+          ]
+        ],
+        "weight": 30,
+        "ability": 13,
+        "levels": []
+      },
+      {
+        "ids": [
+          243
+        ],
+        "names": [
+          "ツライモリ"
+        ],
+        "types": [
+          [
+            2,
+            5
+          ]
+        ],
+        "weight": 25,
+        "ability": 50,
+        "levels": []
+      },
+      {
+        "ids": [
+          656
+        ],
+        "names": [
+          "ドグランゴ"
+        ],
+        "types": [
+          [
+            8,
+            12
+          ]
+        ],
+        "weight": 10,
+        "ability": 15,
+        "levels": []
+      }
+    ],
+    "levelRange": [
+      11,
+      14
+    ],
+    "assetCount": 4,
+    "frontCount": 4,
+    "trueRearCount": 0,
+    "reflectedRearCount": 4,
+    "source": "User-approved cave concept sheet, cropped transparent WebP"
   }
 }

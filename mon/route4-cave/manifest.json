@@ -1,0 +1,42 @@
+[
+  {
+    "id": 372,
+    "path": "mon/route4-cave/0372.webp",
+    "width": 328,
+    "height": 268,
+    "size": 28904,
+    "sha": "92766a678a8f3ccee415535a07f03eb1c5e4ec38",
+    "rear": "reflection",
+    "source": "approved cave concept sheet"
+  },
+  {
+    "id": 1064,
+    "path": "mon/route4-cave/1064.webp",
+    "width": 294,
+    "height": 277,
+    "size": 24140,
+    "sha": "7f624307435d88aba431c763fb4a0319d2358ceb",
+    "rear": "reflection",
+    "source": "approved cave concept sheet"
+  },
+  {
+    "id": 243,
+    "path": "mon/route4-cave/0243.webp",
+    "width": 312,
+    "height": 276,
+    "size": 29002,
+    "sha": "6645475a49f1aea267375416ce8697f630ff739b",
+    "rear": "reflection",
+    "source": "approved cave concept sheet"
+  },
+  {
+    "id": 656,
+    "path": "mon/route4-cave/0656.webp",
+    "width": 309,
+    "height": 242,
+    "size": 29744,
+    "sha": "e6320fd45906e2d7cc04655e7bd65400ba864782",
+    "rear": "reflection",
+    "source": "approved cave concept sheet"
+  }
+]
