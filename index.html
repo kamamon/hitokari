@@ -90,6 +90,7 @@ body.land #bC{right:auto;left:max(8px,env(safe-area-inset-left));top:7%;bottom:a
 <script src="tribel-data.js"></script>
 <script src="route3-data.js"></script>
 <script src="route4-data.js"></script>
+<script src="cave4-data.js"></script>
 <script src="momino-daily.js"></script>
 <script>
 /* ソラネ地方の人物2000・道具200（tools/parse_sorane.py → gen_sorane.py）。絵は chr/C0001.webp など */
@@ -114,7 +115,7 @@ const BOOK_LEG=[[1201,"星明かりだけが届く空の裂け目","星々が進
 
 'use strict';
 /* ================= core.js : 乱数・タイプ・技・特性・道具 ================= */
-const VERSION='1.15.1';
+const VERSION='1.16';
 const SHINY_RATE=8192;           // 色違いの確率 1/8192（原作準拠）
 const PARTY_MAX=6;               // 手持ちは6匹まで
 
@@ -777,7 +778,7 @@ for(const f of STARTER_TRIO){for(let i=0;i<3;i++)BOOK_SP[f.ids[i]-1]=[f.name[i],
   // Preserve every family index; only three approved lines are starters. Two former starters are ordinary lines.
   for(const f of FAMS)if(f&&f.starter&&!STARTER_IDS.includes(f.ids[0]))f.starter=false;
   for(const f of STARTER_TRIO){const fam=FAMS[SP[f.ids[0]].fam];Object.assign(fam,{starter:true,abil:f.ability,bst0:318,bstN:535,evo:[16,36],t1:f.type,t2:f.secondary,t2From:1,learn:f.learn.map(([lv,name])=>{const id=moveId(name);if(id<0)throw Error('starter move '+name);return [lv,id];}),starterSignature:moveId(f.signature)});for(let i=0;i<3;i++){const sp=SP[f.ids[i]];sp.base=f.base[i].slice();sp.bst=sp.base.reduce((x,y)=>x+y,0);sp.abil=f.ability;sp.evoLv=i===0?16:i===1?36:0;sp.yield=Math.max(30,Math.floor(sp.bst*.36-35));}}
-  applyRoute1Families();applyRoute1Families(ROUTE2_LINES);applyRoute1Families(TRIBEL_LINES);applyRoute1Families(ROUTE3_LINES);applyRoute1Families(ROUTE4_LINES);
+  applyRoute1Families();applyRoute1Families(ROUTE2_LINES);applyRoute1Families(TRIBEL_LINES);applyRoute1Families(ROUTE3_LINES);applyRoute1Families(ROUTE4_LINES);applyCave4Species();
   N_SPECIES=BOOK_SP.length;
   SP_OWARI=SP.findIndex(s=>s&&s.name==='メモルディア');
   SP_HAJIMARI=-1;
@@ -807,7 +808,7 @@ function dexText(sp){
 }
 
 /* ---------- 個体 ---------- */
-function abilityOptions(sp){const f=famOf(sp),base=sp.abil,record=STARTER_SPECIES.get(sp.id);if(record)return record.stage===2?[base,record.family.special]:[base];if(ROUTE1_IDS.has(sp.id)||ROUTE2_IDS.has(sp.id)||TRIBEL_IDS.has(sp.id)||ROUTE3_IDS.has(sp.id)||ROUTE4_IDS.has(sp.id))return[base];if(f.legend||f.one||f.starter)return [base];const choices=ABIL_BY_TYPE[f.t1].filter(n=>n!==base);return choices.length?[base,choices[hashStr('ability:'+f.id)%choices.length]]:[base];}
+function abilityOptions(sp){const f=famOf(sp),base=sp.abil,record=STARTER_SPECIES.get(sp.id);if(record)return record.stage===2?[base,record.family.special]:[base];if(ROUTE1_IDS.has(sp.id)||ROUTE2_IDS.has(sp.id)||TRIBEL_IDS.has(sp.id)||ROUTE3_IDS.has(sp.id)||ROUTE4_IDS.has(sp.id)||CAVE4_IDS.has(sp.id))return[base];if(f.legend||f.one||f.starter)return [base];const choices=ABIL_BY_TYPE[f.t1].filter(n=>n!==base);return choices.length?[base,choices[hashStr('ability:'+f.id)%choices.length]]:[base];}
 function makeMon(spId,lv,opt){
   opt=opt||{};const sp=SP[spId];
   const m={sp:spId,lv,exp:expFor(sp,lv),iv:[0,0,0,0,0,0].map(()=>opt.iv!=null?opt.iv:ri(32)),ev:[0,0,0,0,0,0],
@@ -1060,7 +1061,7 @@ function genMacro(seed,pNew){
   // 最初の5系統のうち選ばなかったものは 終盤の草むらにまれに出る
   const late=landAreas.filter(a=>a.prog>=38&&a.prog<=48&&!a.branch);
   for(let i=0;i<STARTERS.length;i++)if(late.length)late[(i*3)%late.length].rare=famOf(SP[STARTERS[i]]).id;
-  setRoute1Encounters();setRoute2Encounters();setTribelEncounters();setRoute3Encounters();setRoute4Encounters();
+  setRoute1Encounters();setRoute2Encounters();setTribelEncounters();setRoute3Encounters();setRoute4Encounters();setCave4Encounters();
   // Harusaki is a peaceful transit town. Move its former gym to Michishirube,
   // renumber challenges in their existing world order without altering ecology, paths or gates.
   const old=WORLD.gymTown.slice(1),haru=old[0],last=WORLD.main[50];
@@ -1072,6 +1073,7 @@ function genMacro(seed,pNew){
 
 const ENC_W=[30,25,20,12,8,5,3,2,2,2];
 function wildPick(cell,kind,bonus,partner=false){
+  if(cell.cave4)return cave4WildPick(kind);
   if(cell===CELLS['0,3']&&kind!=='water')return route1WildPick(cell,partner);
   if(cell===CELLS['0,1']&&kind!=='water')return route2WildPick();
   if((cell===CELLS[TRIBEL_KEY]||cell.tribelZone)&&kind!=='water')return tribelWildPick(cell.tribelZone||'meadow');
@@ -1829,7 +1831,7 @@ function wcInit(){
 }
 // ---- 図鑑の原画（mon/001.webp 〜 500.webp）。使うときに 1体ずつ 読みこむ ----
 const MON_PIC=new Map(),MON_PIC_DIR='mon/';
-function monAssetPath(no,back=false){if(ROUTE4_IDS.has(no))return MON_PIC_DIR+'route4/'+String(no).padStart(4,'0')+'.webp';if(ROUTE3_IDS.has(no))return MON_PIC_DIR+'route3/'+String(no).padStart(4,'0')+'.webp';if(TRIBEL_IDS.has(no))return MON_PIC_DIR+'tribel/v2/'+(back&&TRIBEL_REAR_IDS.has(no)?'b':'')+String(no).padStart(4,'0')+'.webp';if(ROUTE2_IDS.has(no))return MON_PIC_DIR+'route2/'+(back&&ROUTE2_REAR_IDS.has(no)?'b':'')+String(no).padStart(4,'0')+'.webp';if(ROUTE1_IDS.has(no))return MON_PIC_DIR+'route1/'+(back?'b':'')+String(no).padStart(4,'0')+'.webp';const selected=back?STARTER_REAR_SET.has(no):STARTER_FRONT_SET.has(no);return MON_PIC_DIR+(selected?'starter-v2/':'')+(back?'b':'')+String(no).padStart(4,'0')+'.webp';}
+function monAssetPath(no,back=false){if(CAVE4_IDS.has(no))return MON_PIC_DIR+'route4-cave/'+String(no).padStart(4,'0')+'.webp';if(ROUTE4_IDS.has(no))return MON_PIC_DIR+'route4/'+String(no).padStart(4,'0')+'.webp';if(ROUTE3_IDS.has(no))return MON_PIC_DIR+'route3/'+String(no).padStart(4,'0')+'.webp';if(TRIBEL_IDS.has(no))return MON_PIC_DIR+'tribel/v2/'+(back&&TRIBEL_REAR_IDS.has(no)?'b':'')+String(no).padStart(4,'0')+'.webp';if(ROUTE2_IDS.has(no))return MON_PIC_DIR+'route2/'+(back&&ROUTE2_REAR_IDS.has(no)?'b':'')+String(no).padStart(4,'0')+'.webp';if(ROUTE1_IDS.has(no))return MON_PIC_DIR+'route1/'+(back?'b':'')+String(no).padStart(4,'0')+'.webp';const selected=back?STARTER_REAR_SET.has(no):STARTER_FRONT_SET.has(no);return MON_PIC_DIR+(selected?'starter-v2/':'')+(back?'b':'')+String(no).padStart(4,'0')+'.webp';}
 function monPic(no){
  let P=MON_PIC.get(no);
  if(P){MON_PIC.delete(no);MON_PIC.set(no,P);return P;}
@@ -1839,7 +1841,7 @@ function monPic(no){
 }
 function monPreload(spId){const sp=SP[spId];if(sp&&sp.book){monPic(sp.book);if(typeof MONBACK!=='undefined'&&MONBACK[sp.book])pic(monAssetPath(sp.book,true));}}
 // 後ろ姿の絵がある子（27種）は 自分の側で それを使う
-const MONBACK={},MONBACK_CV=new Map();for(const n of ASSET.MON_BACK)if(!STARTER_FRONT_SET.has(n)&&!ROUTE2_IDS.has(n)&&!ROUTE3_IDS.has(n)&&!TRIBEL_IDS.has(n)&&!ROUTE4_IDS.has(n))MONBACK[n]=1;for(const n of STARTER_REAR_SET)MONBACK[n]=1;for(const n of ROUTE1_IDS)MONBACK[n]=1;for(const n of ROUTE2_REAR_IDS)MONBACK[n]=1;for(const n of TRIBEL_REAR_IDS)MONBACK[n]=1;
+const MONBACK={},MONBACK_CV=new Map();for(const n of ASSET.MON_BACK)if(!STARTER_FRONT_SET.has(n)&&!ROUTE2_IDS.has(n)&&!ROUTE3_IDS.has(n)&&!TRIBEL_IDS.has(n)&&!ROUTE4_IDS.has(n)&&!CAVE4_IDS.has(n))MONBACK[n]=1;for(const n of STARTER_REAR_SET)MONBACK[n]=1;for(const n of ROUTE1_IDS)MONBACK[n]=1;for(const n of ROUTE2_REAR_IDS)MONBACK[n]=1;for(const n of TRIBEL_REAR_IDS)MONBACK[n]=1;
 function monBackCv(spId,shiny){
   const sp=SP[spId];if(!sp||!sp.book||!MONBACK[sp.book])return null;
   const P=pic(monAssetPath(sp.book,true));if(P.st!==1)return null;
@@ -2271,9 +2273,9 @@ function initAudio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioC
 function currentCue(){
   if(G.scene==='title')return'title';
   if(G.scene==='battle'&&BT){if(BT.result==='win'||BT.result==='caught')return BT.o.momiGym?'momi-victory':'victory';if(BT.o.momiGym)return'momi-battle';if(BT.o.legend||BT.o.facility||BT.env.kind==='dojo'||BT.env.kind==='league')return'boss';return BT.wild?'wild':'trainer';}
-  const m=G.map;if(!m)return'title';if(m.haru&&!m.indoor)return dayPhase()===3?'harusaki-night':'harusaki-day';if(m.tribel)return dayPhase()===3?'tribel-night':'tribel-day';if(m.route4)return dayPhase()===3?'route4-night':'route4-day';if(m.momiGym)return'momi-gym';if(m.momi)return dayPhase()===3?'momi-night':'momi-day';if(m.indoor)return'indoor';if(m.pal==='cave')return'cave';if(G.pl.surf||m.cell&&m.cell.kind==='sea')return'sea';return m.cell&&m.cell.kind==='town'?'town':'road';
+  const m=G.map;if(!m)return'title';if(m.haru&&!m.indoor)return dayPhase()===3?'harusaki-night':'harusaki-day';if(m.tribel)return dayPhase()===3?'tribel-night':'tribel-day';if(m.route4)return dayPhase()===3?'route4-night':'route4-day';if(m.cave4)return'crystal-cave';if(m.momiGym)return'momi-gym';if(m.momi)return dayPhase()===3?'momi-night':'momi-day';if(m.indoor)return'indoor';if(m.pal==='cave')return'cave';if(G.pl.surf||m.cell&&m.cell.kind==='sea')return'sea';return m.cell&&m.cell.kind==='town'?'town':'road';
 }
-function audioTick(){haruAmbientAudio();tribelAmbientAudio();route4AmbientAudio();if(MUSIC&&AC){const o=S&&S.opts||{};try{MUSIC.tick(currentCue(),Number.isFinite(o.musicVol)?o.musicVol/100:0.4,o.music!==0&&!document.hidden);}catch(e){MUSIC.stop();MUSIC=null;console.warn('music',e);}}}
+function audioTick(){haruAmbientAudio();tribelAmbientAudio();route4AmbientAudio();cave4AmbientAudio();if(MUSIC&&AC){const o=S&&S.opts||{};try{MUSIC.tick(currentCue(),Number.isFinite(o.musicVol)?o.musicVol/100:0.4,o.music!==0&&!document.hidden);}catch(e){MUSIC.stop();MUSIC=null;console.warn('music',e);}}}
 function fieldWeather(m){return m?SoraneAudio.naturalWeather(m,hashStr('climate:'+m.id)):null;}
 function reducedFx(){return !!(S&&S.opts&&S.opts.reduceFx)||typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;}
 
@@ -3301,13 +3303,14 @@ function battleEnv(o){
     else{e.kind=PALS[m.pal]?m.pal:'plain';e.tall=v===T.TALL;}
   }
   if(m?.momiGym)e.momiScene='dojo';else if(m?.id==='2,0:b5')e.momiScene='cafe';else if(m?.momi)e.momiScene=m.indoor?'training':'plaza';
-  e.key=[e.kind,e.pal,e.tall?1:0,e.type||0,e.n||0,e.sub||'',e.momiScene||''].join('|');
+  if(m?.cave4)e.cave4=true;
+  e.key=[e.kind,e.pal,e.tall?1:0,e.type||0,e.n||0,e.sub||'',e.momiScene||'',e.cave4?'crystal-cave':''].join('|');
   return e;
 }
 let BBG=null;
 const BG_PIC={plain:'plain',forest:'forest',coast:'coast',swamp:'swamp',desert:'desert',volcano:'volcano',ruin:'ruin',snow:'snow',peak:'peak',water:'water',cave:'cave',shrine:'tower',dojo:'gym',league:'league'};
 function battleBG(e){
-  const pk=BG_PIC[e.kind],im=e.momiScene?picOK('obj/momino/battle-'+(e.momiScene==='plaza'?'training':e.momiScene)+'.svg'):pk?picOK('bg/'+pk+'.webp'):null,key=e.key+(im?'|pic':'');
+  const pk=BG_PIC[e.kind],im=e.cave4?picOK('obj/route4-cave/battle.svg'):e.momiScene?picOK('obj/momino/battle-'+(e.momiScene==='plaza'?'training':e.momiScene)+'.svg'):pk?picOK('bg/'+pk+'.webp'):null,key=e.key+(im?'|pic':'');
   if(BBG&&BBG.key===key&&BBG.k===K)return BBG.cv;
   const c=document.createElement('canvas');c.width=(LW+32)*K;c.height=(LH+32)*K;const g=c.getContext('2d');
   g.setTransform(K,0,0,K,16*K,16*K);g.lineJoin='round';g.lineCap='round';
@@ -4899,7 +4902,7 @@ async function evolveMon(m){
 }
 // 生態と関連する早期進化。通常レベル進化は維持。
 const EARLY_EVOLUTION={7:{early:5,bond:190,phase:3},9:{early:5,phase:3},11:{early:4,bond:180},12:{early:4,bond:180},13:{early:5,phase:3},15:{early:5,phase:3},46:{early:4,phase:1},49:{early:4,phase:0}};
-function evolutionRule(sp){return !ROUTE3_IDS.has(sp.id)&&!ROUTE4_IDS.has(sp.id)&&sp.stage===0?EARLY_EVOLUTION[sp.id]||null:null;}
+function evolutionRule(sp){return !ROUTE3_IDS.has(sp.id)&&!ROUTE4_IDS.has(sp.id)&&!CAVE4_IDS.has(sp.id)&&sp.stage===0?EARLY_EVOLUTION[sp.id]||null:null;}
 function canEvolve(m){const sp=SP[m.sp];return !!sp.next&&HitokariUpgrade.earlyEvolution(m,sp.evoLv,evolutionRule(sp),dayPhase());}
 async function checkEvolutions(){
   for(const m of S.party.slice()){
@@ -5253,7 +5256,7 @@ async function openMenu(){
 
 
 /* ---------- 自転車 ---------- */
-function canRide(){return!!(S&&S.bag.k_bike&&G.map&&!G.map.indoor);}
+function canRide(){return!!(S&&S.bag.k_bike&&G.map&&!G.map.indoor&&!G.map.cave4);}
 function riding(){return!!(S&&S.bikeOn&&canRide()&&!G.pl.surf&&!G.pl.fly);}
 function syncBikeBtn(){const el=typeof document!=='undefined'&&document.getElementById('bC');if(el)el.style.display=S&&S.bag&&S.bag.k_bike&&G.scene==='world'?'flex':'none';}
 async function toggleBike(){
@@ -5528,6 +5531,7 @@ async function talk(o){
     S.flags['i:'+mid+':'+o.iid]=1;bagAdd(o.item);removeObj(o);sfx('get');
     await msg(S.name+'は '+ITEMS[o.item].n+'を 見つけた！');return;
   }
+  if(o.k==='cave4entrance'||o.k==='cave4prop')return msg(o.say||'晶苔洞窟。');
   if(o.k==='harupet'||o.k==='momipet')return haruPetTalk(o);if(o.k==='momiprop')return msg(o.say||'街の 景色を 楽しもう。');
   if(o.k==='haruprop'||o.k==='harublock')return msg(o.say||'村の 景色を 楽しもう。');
   if(o.k==='legend')return legendTalk(o);
@@ -5945,7 +5949,7 @@ function loadMap(id,x,y,dir){
   if(S&&S.party)for(const q of S.party)monPreload(q.sp);
   if(m.cell&&m.cell.kind==='town'&&G.cellKey!==undefined&&G.cellKey!==m.cell.key&&S){S.rot=S.rot||{};S.rot[m.cell.key]=(S.rot[m.cell.key]||0)+1;}      // 人物図鑑2000人を維持するため、住民の巡回を維持
   G.cellKey=m.cell?m.cell.key:null;chrPreload('pl');
-  G.map=m;if(m.haru){[x,y]=haruSafeSpawn(m,x,y);}if(m.tribel){[x,y]=tribelSafeSpawn(m,x,y);}if(m.route3){[x,y]=route3SafeSpawn(m,x,y);}if(m.momi){[x,y]=momiSafeSpawn(m,x,y);}if(m.route4){route4Restore(m);[x,y]=route4SafeSpawn(m,x,y);}const p=G.pl;p.x=x;p.y=y;if(dir!=null)p.dir=dir;p.moving=false;p.prog=0;p.turn=0;p.idle=9;
+  G.map=m;if(m.haru){[x,y]=haruSafeSpawn(m,x,y);}if(m.tribel){[x,y]=tribelSafeSpawn(m,x,y);}if(m.route3){[x,y]=route3SafeSpawn(m,x,y);}if(m.momi){[x,y]=momiSafeSpawn(m,x,y);}if(m.route4){route4Restore(m);[x,y]=route4SafeSpawn(m,x,y);}if(m.cave4){[x,y]=cave4SafeSpawn(m,x,y);}const p=G.pl;p.x=x;p.y=y;if(dir!=null)p.dir=dir;p.moving=false;p.prog=0;p.turn=0;p.idle=9;
   if(m.t[y*m.W+x]!==T.WATER)p.surf=false;
   p.fly=false;p.alt=0;mountPreload();
   G.objs=activeObjs(m);folReset();charCacheTrim();
@@ -6084,6 +6088,7 @@ function interact(){
   const p=G.pl,m=G.map,fx=p.x+DX[p.dir],fy=p.y+DY[p.dir];
   if(p.fly){run(flyLand);return;}
   const inb=fx>=0&&fy>=0&&fx<m.W&&fy<m.H,v=inb?m.t[fy*m.W+fx]:-1;
+  if(cave4Interact(m,fx,fy))return;
   if(route4Interact(m,fx,fy))return;
   if(momiInteract(m,fx,fy))return;
   if(tribelInteract(m,fx,fy))return;
@@ -6113,6 +6118,7 @@ async function useTool(v,x,y){
   await msg({k_cut:'木こりの手斧で 茨を 切りはらった！',k_smash:'岩くだきの槌で 岩を 砕いた！',k_str:'力の籠手で 大岩を 押しのけた！'}[need]);
 }
 async function waterAct(){
+  if(G.map.cave4){await msg('地下水の 観察場所だ。岸から しらべよう。');return;}
   if(G.map.tribel){await msg('しずく湖は 観察用の 水辺。木橋から 見わたそう。釣り場は 準備中だ。');return;}
   if(G.map.haru){await msg('村の いけは アニマたちの 休む 場所だ。木橋を わたろう。');return;}
   const surf=hasItem('k_surf'),rod=hasItem('k_rod');
@@ -6176,7 +6182,7 @@ function drawWorldPix(){
   let camx=Math.round((ppx-112)*K)/K,camy=Math.round((ppy-96)*K)/K;
   if(m.W*16<=LW)camx=Math.round((m.W*16-LW)/2);if(m.H*16<=LH)camy=Math.round((m.H*16-LH)/2);
   G.camx=camx;G.camy=camy;
-  drawGround(g,m,camx,camy);if(m.haru)drawHaruGround(g,m,camx,camy);else if(m.tribel)drawTribelGround(g,m,camx,camy);else if(m.route3)drawRoute3Ground(g,m,camx,camy);else if(m.momi)momiDrawGround(g,m,camx,camy);else if(m.route4)drawRoute4Ground(g,m,camx,camy);else drawIndividualTerrain(g,m,camx,camy);drawExpansionTerrain(g,m,camx,camy);
+  drawGround(g,m,camx,camy);if(m.haru)drawHaruGround(g,m,camx,camy);else if(m.tribel)drawTribelGround(g,m,camx,camy);else if(m.route3)drawRoute3Ground(g,m,camx,camy);else if(m.momi)momiDrawGround(g,m,camx,camy);else if(m.route4)drawRoute4Ground(g,m,camx,camy);else if(m.cave4)drawCave4Ground(g,m,camx,camy);else drawIndividualTerrain(g,m,camx,camy);drawExpansionTerrain(g,m,camx,camy);
   // 人物と置き物を行ごとにまとめ、木や草むらと奥→手前の順で重ねる
   const byRow={},put=e=>{const r=Math.round(e.y/16);(byRow[r]||(byRow[r]=[])).push(e);};
   const skip={};   // 道具が落ちているマスは手前の草をかぶせない（見つけやすく）
@@ -6203,6 +6209,7 @@ function drawWorldPix(){
     }
     const o=e.o,x=o.x*16+(o.ox||0)-camx,y=o.y*16+(o.oy||0)-camy;
     if(x<-32||y<-32||x>LW+16||y>LH+16)return;
+    if(o.k==='cave4entrance'){drawCave4Entrance(g,o,x,y);return;}if(o.k==='cave4prop'){drawCave4Prop(g,o,x,y);return;}
     if(o.k==='momiprop'){momiDrawProp(g,o,x,y);return;}if(o.k==='momipet'){momiDrawPet(g,o,x,y);return;}
     if(o.k==='haruprop'){drawHaruProp(g,o,x,y);return;}
     if(o.k==='harupet'){drawHaruPet(g,o,x,y);return;}
@@ -6228,7 +6235,7 @@ function drawWorldPix(){
     if(!drawMount(g,'fly',p.dir,x+8,y+5-h))drawChar(g,'pl',p.dir,0,x,y-6-h);
     if(a>0.9&&!p.moving&&landable(p.x,p.y)){const k=0.5+0.5*Math.sin(G.t/7);g.strokeStyle='rgba(255,255,255,'+(0.45+0.35*k)+')';g.lineWidth=0.8;g.beginPath();g.ellipse(x+8,y+13,6+k*1.5,2.4+k*0.6,0,0,6.3);g.stroke();}      // 降りられる しるし
   }
-  drawAmbient(g,m,camx,camy);drawDayNight(g,m,camx,camy);drawFieldClimate(g,m);drawExpansionAtmosphere(g,m);if(m.haru)drawHaruLights(g,m,camx,camy);if(m.tribel)drawTribelAtmosphere(g,m,camx,camy);if(m.momi)momiDrawLights(g,m,camx,camy);if(m.route4)drawRoute4Atmosphere(g,m,camx,camy);
+  drawAmbient(g,m,camx,camy);drawDayNight(g,m,camx,camy);drawFieldClimate(g,m);drawExpansionAtmosphere(g,m);if(m.haru)drawHaruLights(g,m,camx,camy);if(m.tribel)drawTribelAtmosphere(g,m,camx,camy);if(m.momi)momiDrawLights(g,m,camx,camy);if(m.route4)drawRoute4Atmosphere(g,m,camx,camy);if(m.cave4)drawCave4Glow(g,m,camx,camy);
 }
 function drawFieldClimate(g,m){
   const w=fieldWeather(m);if(!w)return;
@@ -6238,7 +6245,7 @@ function drawFieldClimate(g,m){
   else if(w==='sun'){g.fillStyle='rgba(246,185,86,.09)';g.fillRect(0,0,LW,LH);}
 }
 function drawWorldUI(){
-  const m=G.map;if(!m)return;drawExpansionHUD(m);drawIndividualMapHUD(m);if(m.haru)drawHaruHUD(m);if(m.tribel)drawTribelHUD(m);if(m.route3)drawRoute3HUD(m);if(m.momi)momiDrawHUD(m);if(m.route4)drawRoute4HUD(m);
+  const m=G.map;if(!m)return;drawExpansionHUD(m);drawIndividualMapHUD(m);if(m.haru)drawHaruHUD(m);if(m.tribel)drawTribelHUD(m);if(m.route3)drawRoute3HUD(m);if(m.momi)momiDrawHUD(m);if(m.route4)drawRoute4HUD(m);if(m.cave4)drawCave4HUD(m);
   for(const b of m.blds){
     if(!BLD_MARK[b.kind]||b.kind==='house'||b.kind==='home')continue;
     let x=(b.x+2)*16-G.camx+8,y=b.y*16-G.camy+9,r=9,fs=12;
@@ -6486,6 +6493,7 @@ window.addEventListener('load',()=>{
 <script src="tribel-world.js"></script>
 <script src="route3-world.js"></script>
 <script src="route4-world.js"></script>
+<script src="cave4-world.js"></script>
 <script src="momino.js"></script>
 <script src="data/anima-motion.js"></script>
 <script src="data/npc-schedules.js"></script>

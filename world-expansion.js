@@ -93,8 +93,8 @@ function decorateExpansionMap(m){
   }
  }
 }
-const EXP_AREAS=new Set(['ridge','river','coast','undersea','base','hub','contest','trial-single','trial-double','trial-rental','trial-endurance','life','tribel-lake','tribel-hill','route4-gorge']);
-function validExpansionMapId(id){if(typeof id!=='string')return false;const p=id.split(':');return p.length===3&&p[0]==='a'&&EXP_AREAS.has(p[1])&&Object.prototype.hasOwnProperty.call(CELLS,p[2])&&(!p[1].startsWith('tribel-')||p[2]===TRIBEL_KEY)&&(p[1]!=='route4-gorge'||p[2]===ROUTE4_KEY);}
+const EXP_AREAS=new Set(['ridge','river','coast','undersea','base','hub','contest','trial-single','trial-double','trial-rental','trial-endurance','life','tribel-lake','tribel-hill','route4-gorge','route4-cave']);
+function validExpansionMapId(id){if(typeof id!=='string')return false;const p=id.split(':');return p.length===3&&p[0]==='a'&&EXP_AREAS.has(p[1])&&Object.prototype.hasOwnProperty.call(CELLS,p[2])&&(!p[1].startsWith('tribel-')||p[2]===TRIBEL_KEY)&&(!['route4-gorge','route4-cave'].includes(p[1])||p[2]===ROUTE4_KEY);}
 function expId(area,cell){return 'a:'+area+':'+cell.key;}
 function expTownReturn(cell,area){const m=getMap(cell.key);for(const [k,o] of Object.entries(m.adv||{}))if(o.kind==='portal'&&o.area===area){const [x,y]=k.split(',').map(Number);return{map:cell.key,x,y,dir:2};}return{map:cell.key,x:15,y:15,dir:2};}
 function expExit(m,x,y,to){expSet(m,x,y,T.MAT);m.warps[expKey(x,y)]=to;expPut(m,x,y,{kind:'exit'});}
@@ -112,6 +112,7 @@ function expansionEncounter(m,area){
 function generateExpansionMap(id){
  if(!validExpansionMapId(id))throw Error('invalid expansion map');const [,area,key]=id.split(':'),cell=CELLS[key],r=RNG('adventure:'+id);let m;
  if(area==='route4-gorge')return genRoute4('gorge',cell);
+ if(area==='route4-cave')return genCave4(cell);
  if(area==='tribel-lake'||area==='tribel-hill')return genTribelMap(area==='tribel-lake'?'lake':'hill',cell);
  if(area==='life')return generateLifeDistrict(id,cell);
  if(area==='ridge'){

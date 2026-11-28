@@ -60,6 +60,7 @@ function genRoute4(zone='main',cell=CELLS[ROUTE4_KEY]){
   r4Set(m,x,y,T.GRASS);m.objs.push({k:'npc',role:'trainer',tid,pid,spr:pSpr(pid),name:pFull(pid),cls,x,y,dir,los:3,team:team.map(([sp,lv])=>({sp,lv})),money:team.at(-1)[1]*28});
  }
  for(const [x,y] of (main?[[3,8],[10,3],[28,8],[3,19],[9,19],[28,20],[4,29],[28,29]]:[[3,3],[28,3],[4,8],[27,11],[4,20],[28,21],[3,29],[29,29]]))if(m.t[y*32+x]===T.GRASS&&!occupied(m,x,y)&&!m.warps[x+','+y]&&!expAt(m,x,y))r4Set(m,x,y,T.TREE);
+ if(!main)addCave4Entrance(m);
  m.r4Flowers=[];for(let y=2;y<30;y++)for(let x=2;x<30;x++)if(m.t[y*32+x]===T.FLOWER)m.r4Flowers.push([x,y,(x*7+y*13)%24]);
  return m;
 }
