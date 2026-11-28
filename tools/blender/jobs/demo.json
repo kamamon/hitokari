@@ -1,0 +1,16 @@
+{
+  "name": "anima-pipeline-demo",
+  "sprite_size": 192,
+  "colors": {
+    "coat": [
+      0.18,
+      0.44,
+      0.63
+    ],
+    "accent": [
+      0.82,
+      0.67,
+      0.33
+    ]
+  }
+}
