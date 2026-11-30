@@ -1,0 +1,50 @@
+name: Blender asset pipeline
+on:
+  pull_request:
+    paths:
+      - 'tools/blender/**'
+      - '.github/workflows/blender-assets.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/blender/**'
+      - '.github/workflows/blender-assets.yml'
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'Job JSON basename in tools/blender/jobs (without .json)'
+        required: true
+        default: demo
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender python3-pil
+          blender --version
+      - name: Select job
+        env:
+          JOB: ${{ inputs.job || 'demo' }}
+        run: |
+          [[ "$JOB" =~ ^[a-zA-Z0-9_-]{1,64}$ ]] || { echo "Invalid job name"; exit 1; }
+          test -f "tools/blender/jobs/$JOB.json"
+          echo "BLENDER_JOB=tools/blender/jobs/$JOB.json" >> "$GITHUB_ENV"
+      - name: Check script syntax
+        run: python3 -m py_compile tools/blender/build.py tools/blender/verify.py
+      - name: Generate rig, animations and transparent renders
+        run: blender --background --factory-startup --python-exit-code 1 --python tools/blender/build.py -- "$BLENDER_JOB" "$RUNNER_TEMP/blender-output"
+      - name: Validate output and assemble sprite sheet
+        run: /usr/bin/python3 tools/blender/verify.py "$RUNNER_TEMP/blender-output"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender-asset-${{ inputs.job || 'demo' }}
+          path: ${{ runner.temp }}/blender-output/
+          if-no-files-found: error
+          retention-days: 14
